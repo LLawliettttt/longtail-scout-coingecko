@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longtail Scout — Solana token discovery powered by CoinGecko</title>
+<meta name="description" content="Discover long-tail Solana ecosystem tokens with transparent momentum and risk scoring. Market data by CoinGecko.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◎</text></svg>">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◎</span><div><h1>Longtail Scout</h1><p>Solana long-tail token discovery</p></div></div>
+  <div class="top-actions">
+    <span class="attribution">Data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></span>
+    <button id="walletBtn" class="btn primary">Connect Phantom</button>
+  </div>
+</header>
+
+<div id="demoBanner" class="banner">🧪 <strong>Demo mode — sample data.</strong> Numbers below are illustrative examples, <em>not</em> live prices. Add your own CoinGecko API key to load live Solana-ecosystem market data.</div>
+<div id="liveBanner" class="banner live" hidden>🟢 <strong>Live mode.</strong> Market data fetched from the CoinGecko API with your key. <span id="liveMeta"></span></div>
+
+<main>
+  <section class="grid two">
+    <div class="card">
+      <h2>🔑 CoinGecko API</h2>
+      <p class="muted">Your key stays in this browser (<code>localStorage</code>) and is sent only to CoinGecko as the <code>x-cg-demo-api-key</code> header. It is never committed to the repo. Get a free Demo key at <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">coingecko.com/en/api</a>.</p>
+      <div class="row">
+        <input id="apiKey" type="password" placeholder="Paste CoinGecko Demo API key (optional)" autocomplete="off">
+        <button id="saveKey" class="btn">Save key</button>
+        <button id="clearKey" class="btn ghost">Clear</button>
+      </div>
+      <div class="row">
+        <button id="loadLive" class="btn primary">Load live Solana data</button>
+        <button id="loadTrending" class="btn">Load trending</button>
+        <button id="loadDemo" class="btn ghost">Use sample data</button>
+      </div>
+      <p id="apiStatus" class="status" role="status"></p>
+    </div>
+
+    <div class="card">
+      <h2>👛 Solana wallet</h2>
+      <p class="muted">Connect Phantom (<code>window.solana</code>), read your SOL balance from a public Solana RPC, and sign a message to prove wallet ownership. No transaction is ever sent and no funds move.</p>
+      <div id="walletInfo" class="wallet-info">No wallet connected.</div>
+      <div class="row">
+        <button id="balanceBtn" class="btn" disabled>Refresh SOL balance</button>
+        <button id="signBtn" class="btn" disabled>Sign ownership message</button>
+        <button id="disconnectBtn" class="btn ghost" disabled>Disconnect</button>
+      </div>
+      <p id="walletStatus" class="status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="card">
+    <div class="section-head"><h2>🤖 Agent brief <span class="tag">rule-based, not an LLM</span></h2><button id="copyBrief" class="btn ghost">Copy brief</button></div>
+    <p class="muted">A deterministic scouting agent ranks the current filtered set by Scout Score and explains each pick with the exact data points that drove it. Same inputs → same brief, every time.</p>
+    <div id="brief" class="brief"></div>
+  </section>
+
+  <section class="card">
+    <h2>🔎 Scout the long tail</h2>
+    <div class="filters">
+      <label>Search <input id="q" type="search" placeholder="name or symbol…"></label>
+      <label>Market cap
+        <select id="mcapBand">
+          <option value="all">All sizes</option>
+          <option value="micro">Micro (&lt; $10M)</option>
+          <option value="small">Small ($10M–$100M)</option>
+          <option value="mid">Mid ($100M–$1B)</option>
+          <option value="large">Large (&gt; $1B)</option>
+          <option value="longtail" selected>Long tail (&lt; $1B)</option>
+        </select></label>
+      <label>Min 24h volume
+        <select id="minVol"><option value="0">Any</option><option value="100000">$100k+</option><option value="1000000">$1M+</option><option value="10000000">$10M+</option></select></label>
+      <label>Risk tier
+        <select id="riskTier"><option value="all">All</option><option value="lower">Lower risk</option><option value="moderate">Moderate</option><option value="higher">Higher risk</option></select></label>
+      <label>Sort by
+        <select id="sortBy"><option value="scout">Scout Score</option><option value="momentum">Momentum</option><option value="riskAsc">Lowest risk</option><option value="mcap">Market cap</option><option value="volume">24h volume</option><option value="change24">24h change</option></select></label>
+      <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only ★</label>
+      <button id="exportCsv" class="btn ghost">Export CSV</button>
+    </div>
+    <p class="muted small" id="resultCount"></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>★</th><th>#</th><th>Token</th><th>Price</th><th>24h</th><th>7d</th><th>Market cap</th><th>24h volume</th><th>Vol/MCap</th><th>Momentum</th><th>Risk</th><th>Scout</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="muted small">Click a token row for detail. ★ saves it to your local watchlist.</p>
+  </section>
+
+  <section class="card" id="detailCard" hidden>
+    <div class="section-head"><h2 id="detailTitle">Token detail</h2><button id="closeDetail" class="btn ghost">Close</button></div>
+    <div id="detailBody"></div>
+  </section>
+
+  <section class="card">
+    <h2>🧮 How scoring works (transparent formulas)</h2>
+    <div class="grid two">
+      <div><h3>Momentum (0–100)</h3><ul>
+        <li>24h price change, clamped to ±20% → up to 40 pts</li>
+        <li>7d price change, clamped to ±40% → up to 35 pts</li>
+        <li>Liquidity turnover (24h volume ÷ market cap), capped at 0.5 → up to 25 pts</li></ul></div>
+      <div><h3>Risk (0–100, higher = riskier)</h3><ul>
+        <li>Small market cap (log scale, $1M→$10B) → up to 40 pts</li>
+        <li>Thin turnover (volume/market cap near 0) → up to 30 pts</li>
+        <li>Volatility (|24h change|, capped at 30%) → up to 30 pts</li></ul></div>
+    </div>
+    <p><strong>Scout Score = 0.55 × Momentum + 0.45 × (100 − Risk).</strong> It rewards tokens that are moving <em>and</em> liquid enough to enter/exit, while penalising tiny, thin, whipsawing names. Scores are a screening aid, not financial advice.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Longtail Scout · Market data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Solana balance via public RPC (<code>api.mainnet-beta.solana.com</code>) · Not financial advice — always DYOR.</p>
+</footer>
+
+<script src="js/demo-data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
